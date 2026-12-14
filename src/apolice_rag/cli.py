@@ -6,6 +6,7 @@
     python -m apolice_rag.cli extrair apolice_horizonte
     python -m apolice_rag.cli extrair apolice_horizonte --agente
     python -m apolice_rag.cli avaliar avaliacao/gabarito_busca.json
+    python -m apolice_rag.cli gerenciamento dados/apolices/apolice_serra_alta.pdf
 """
 import argparse
 import glob
@@ -15,7 +16,9 @@ from .agente import extrair_com_agente
 from .avaliacao import avaliar
 from .busca import buscar
 from .extrator import extrair
+from .gerenciamento import resumo
 from .indice import conectar, criar_schema, indexar
+from .pdf_texto import ler_paginas, remover_repetidos
 
 
 def main() -> None:
@@ -42,7 +45,14 @@ def main() -> None:
     p.add_argument("gabarito")
     p.add_argument("-k", type=int, default=5)
 
+    p = sub.add_parser("gerenciamento", help="matriz de gerenciamento de risco escrita em texto corrido (sem banco)")
+    p.add_argument("pdf")
+
     args = parser.parse_args()
+    if args.comando == "gerenciamento":
+        paginas = remover_repetidos(ler_paginas(args.pdf))
+        print(json.dumps(resumo(paginas), ensure_ascii=False, indent=2))
+        return
     with conectar() as conn:
         if args.comando == "init":
             criar_schema(conn)
