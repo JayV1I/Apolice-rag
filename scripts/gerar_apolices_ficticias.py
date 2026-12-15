@@ -1,4 +1,4 @@
-"""Gera 3 apólices de seguro de carga FICTÍCIAS em PDF, para testes e demonstração.
+"""Gera apólices de seguro de carga FICTÍCIAS em PDF (e uma carta DDR), para testes e demonstração.
 
 Seguradoras, transportadoras, CNPJs, números e valores são inventados.
 Cada apólice escreve as mesmas ideias com palavras diferentes, de propósito, para
@@ -143,6 +143,82 @@ def gerar(nome: str, dados: dict) -> Path:
     return caminho
 
 
+SAIDA_DDR = Path(__file__).resolve().parent.parent / "dados" / "ddr"
+
+
+def _grade(pagina: pymupdf.Page, y: float, larguras: list[float], linhas: list[list[str]], altura: float = 26) -> float:
+    """Tabela com grade desenhada (é a grade que o find_tables do PyMuPDF reconhece). Devolve o y do fim."""
+    for linha in linhas:
+        x = 50
+        for largura, texto in zip(larguras, linha):
+            caixa = pymupdf.Rect(x, y, x + largura, y + altura)
+            pagina.draw_rect(caixa, color=(0, 0, 0), width=0.6)
+            pagina.insert_textbox(caixa + (3, 3, -3, -2), texto, fontsize=7.5, fontname="helv")
+            x += largura
+        y += altura
+    return y
+
+
+def gerar_carta_ddr() -> Path:
+    """Carta DDR fictícia com os casos que o leitor de ddr.py trata: marca grudada na palavra ("OBRIGATÓRIO¹"),
+    cabeçalho de faixa partido em duas linhas pela mesclagem, notas embaixo da tabela e uma tabela de valores
+    que não é de regra (vigilância do armazém), que deve ficar de fora."""
+    doc = pymupdf.open()
+    cab = "SEGURADORA HORIZONTE S.A. | Condições Particulares | Documento fictício"
+
+    pagina = doc.new_page(width=595, height=842)
+    pagina.insert_text((50, 40), cab, fontsize=8, fontname="helv")
+    pagina.insert_textbox(pymupdf.Rect(50, 70, 545, 200),
+                          "CONDIÇÕES PARTICULARES - CARTA DDR Nº 0042/2026\n\n"
+                          "Seguradora: Seguradora Horizonte S.A.\n"
+                          "Segurado: Transportes Rota Sul Ltda.\n"
+                          "Embarcador: Eletrônicos Aurora Ltda.\n"
+                          "Vigência: de 01/01/2026 a 31/12/2026.", fontsize=10, fontname="helv")
+    pagina.insert_text((50, 222), "1. Tabela 1: Produtos acabados com origem nos centros de distribuição do embarcador",
+                       fontsize=10, fontname="helv")
+    y = _grade(pagina, 232, [150, 105, 135, 105], [
+        ["Regra", "Até R$ 100.000,00", "De R$ 100.000,01 até R$ 500.000,00", "Acima de R$ 500.000,00"],
+        ["Análise de perfil do motorista", "OBRIGATÓRIO", "OBRIGATÓRIO", "OBRIGATÓRIO"],
+        ["Rastreamento", "OPCIONAL", "OBRIGATÓRIO", "OBRIGATÓRIO"],
+        ["Isca eletrônica", "N/A", "OBRIGATÓRIO¹", "OBRIGATÓRIO (2 iscas)"],
+        ["Escolta armada", "N/A", "OPCIONAL", "OBRIGATÓRIO*"],
+        ["Motorista autônomo", "PERMITIDO", "PROIBIDO", "PROIBIDO"],
+    ])
+    pagina.insert_text((50, y + 16), "¹ A isca pode ser substituída por escolta armada em todo o trajeto.",
+                       fontsize=8, fontname="helv")
+    pagina.insert_text((50, y + 32), "* Escolta desde a saída da origem até a entrega.", fontsize=8, fontname="helv")
+    pagina.insert_text((50, y + 64), "As regras desta carta prevalecem sobre as da apólice para as cargas do embarcador.",
+                       fontsize=10, fontname="helv")
+    pagina.insert_text((50, 815), "Página 1 de 2 | Documento fictício, sem valor contratual", fontsize=8, fontname="helv")
+
+    pagina = doc.new_page(width=595, height=842)
+    pagina.insert_text((50, 40), cab, fontsize=8, fontname="helv")
+    pagina.insert_text((50, 80), "2. Tabela 2: Importação, com origem em portos e aeroportos", fontsize=10, fontname="helv")
+    y = _grade(pagina, 90, [160, 105, 105, 125], [
+        ["Itens obrigatórios", "De R$ 0,01", "De R$ 300.000,01", "De R$ 1.000.000,01"],
+        ["", "até R$ 300.000,00", "até R$ 1.000.000,00", "até R$ 2.000.000,00"],
+        ["Pesquisa cadastral de motorista, ajudante e veículo", "Obrigatório", "Obrigatório", "Obrigatório"],
+        ["Monitoramento com trava eletrônica do baú", "Opcional", "Obrigatório", "Obrigatório"],
+        ["Segundo rastreador (redundância)", "Opcional", "Opcional", "Obrigatório ou escolta armada"],
+    ], altura=32)
+    pagina.insert_text((50, y + 16), "Obs.: nas operações de devolução valem as mesmas regras da operação de ida.",
+                       fontsize=8, fontname="helv")
+    pagina.insert_text((50, y + 60), "3. Armazenagem nos depósitos do segurado", fontsize=10, fontname="helv")
+    _grade(pagina, y + 70, [180, 120, 120], [
+        ["Item", "Até R$ 200.000,00", "Acima de R$ 200.000,00"],
+        ["Vigilante 24 horas", "1 vigilante", "2 vigilantes"],
+        ["CFTV", "Sim", "Sim"],
+    ])
+    pagina.insert_text((50, 815), "Página 2 de 2 | Documento fictício, sem valor contratual", fontsize=8, fontname="helv")
+
+    SAIDA_DDR.mkdir(parents=True, exist_ok=True)
+    caminho = SAIDA_DDR / "carta_ddr_aurora.pdf"
+    doc.save(caminho)
+    doc.close()
+    return caminho
+
+
 if __name__ == "__main__":
     for nome, dados in APOLICES.items():
         print("gerado:", gerar(nome, dados))
+    print("gerado:", gerar_carta_ddr())

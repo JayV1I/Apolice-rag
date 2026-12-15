@@ -37,6 +37,7 @@ pergunta ──> busca vetorial + busca lexical ──> RRF (k=60) ──> top-k
 | `avaliacao.py` | recall@k de cada modo de busca contra um gabarito |
 | `mcp_server.py` | Expõe as ferramentas via MCP para qualquer cliente compatível |
 | `gerenciamento.py` | Lê por regra (sem LLM) as faixas de gerenciamento de risco escritas em texto corrido e monta a matriz faixa x medida |
+| `ddr.py` | Lê por regra (sem LLM) as tabelas de regra da carta DDR do embarcador, com o vocabulário padronizado |
 
 ### Por que o grounding
 
@@ -106,6 +107,31 @@ python -m apolice_rag.cli init
 python -m apolice_rag.cli indexar "../dados/apolices/*.pdf"
 python -m apolice_rag.cli extrair apolice_horizonte
 ```
+
+### Carta DDR do embarcador
+
+DDR é a Dispensa do Direito de Regresso: a seguradora do embarcador (o dono da carga) abre mão de cobrar da transportadora o que pagou num sinistro, desde que a transportadora cumpra as regras de gerenciamento de risco da carta. Essas regras valem para as cargas daquele embarcador, por cima das regras da apólice da transportadora, e quase sempre vêm em tabela por faixa de valor.
+
+`ddr.py` lê essas tabelas sem LLM e devolve cada uma como está na carta, com as linhas que a carta escreveu. Encaixar numa lista fixa de medidas perde informação ("Pesquisa cadastral de motorista, ajudante e veículo" não é só "perfil do motorista"). O que muda é o vocabulário:
+
+| Na carta | Resultado |
+|---|---|
+| OBRIGATÓRIO, OBRIGATÓRIA | Mandatório |
+| OPCIONAL / PERMITIDO / PROIBIDO | Opcional / Permitido / Proibido |
+| N/A, NÃO SE APLICA, "-" | Dispensado |
+| OBRIGATÓRIO¹, OBRIGATÓRIO*, *Opcional | Mandatório (1), Mandatório (*), Opcional (*) |
+| OBRIGATÓRIO (2 iscas) | Mandatório (2 iscas): o complemento fica |
+| Faixa partida em duas linhas pela célula mesclada | juntada de novo |
+| "(1) ...", "* ...", "Obs.: ..." logo abaixo da tabela | notas da tabela |
+| Tabela de valores que não é de regra (vigilância do armazém) | fica de fora |
+
+Do cabeçalho saem seguradora, número, embarcador e fim da vigência (carta vencida não vale).
+
+```bash
+python -m apolice_rag.cli ddr dados/ddr/carta_ddr_aurora.pdf
+```
+
+A `carta_ddr_aurora.pdf` fictícia traz esses casos; `tests/test_ddr.py` confere cada um.
 
 Para regerar os PDFs fictícios: `python scripts/gerar_apolices_ficticias.py`.
 
