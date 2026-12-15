@@ -98,6 +98,31 @@ APOLICES = {
             ["CONDIÇÕES GERAIS", CONDICOES_GERAIS],
         ],
     },
+    "apolice_serra_alta": {
+        # gerenciamento de risco em texto corrido, sem tabela, com "OU", regra de autônomo por sublimite
+        # e um valor mal digitado de propósito ("1.000,000,00")
+        "cabecalho": "SERRA ALTA SEGUROS S.A. | RCF-DC | Documento fictício",
+        "paginas": [
+            ["ESPECIFICAÇÃO",
+             "Seguradora: Serra Alta Seguros S.A.",
+             "Segurado: Expresso Campo Largo Ltda., CNPJ 00.777.888/0001-00",
+             "Apólice nº SA-2026-7731",
+             "Vigência: 01/09/2026 a 01/09/2027."],
+            ["CLÁUSULA 7 - GERENCIAMENTO DE RISCO",
+             "MERCADORIAS DO GRUPO A (ELETROELETRÔNICOS, MEDICAMENTOS E CIGARROS)\n"
+             "- Permitido o uso de motoristas autônomos para embarques abaixo do sublimite.\n"
+             "- Proibido o uso de motoristas autônomos para embarques com valor igual ou superior ao sublimite.\n"
+             "Até R$ 80.000,00: cadastro e consulta do motorista.\n"
+             "De R$ 80.000,01 até R$ 300.000,00: cadastro do motorista e rastreamento com bloqueio.\n"
+             "De R$ 300.000,01 até R$ 1.000,000,00: cadastro, rastreamento e isca eletrônica OU escolta armada.\n"
+             "Acima de R$ 1.000.000,00: cadastro, rastreamento, isca eletrônica e escolta armada.",
+             "DEMAIS MERCADORIAS\n"
+             "- Proibido motorista autônomo.\n"
+             "Até R$ 200.000,00: cadastro do motorista e rastreamento.\n"
+             "Acima de R$ 200.000,00: cadastro, rastreamento e escolta armada."],
+            ["CONDIÇÕES GERAIS", CONDICOES_GERAIS],
+        ],
+    },
 }
 
 

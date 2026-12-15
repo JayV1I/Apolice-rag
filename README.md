@@ -36,6 +36,7 @@ pergunta ──> busca vetorial + busca lexical ──> RRF (k=60) ──> top-k
 | `grounding.py` | Confere se o trecho citado pelo modelo está mesmo no PDF; corrige a página se o modelo errou |
 | `avaliacao.py` | recall@k de cada modo de busca contra um gabarito |
 | `mcp_server.py` | Expõe as ferramentas via MCP para qualquer cliente compatível |
+| `gerenciamento.py` | Lê por regra (sem LLM) as faixas de gerenciamento de risco escritas em texto corrido e monta a matriz faixa x medida |
 
 ### Por que o grounding
 
@@ -52,6 +53,26 @@ buscar -> extrair -> verificar --(confere)--> fim
 ```
 
 Se o LLM citou um trecho que não existe no PDF, o agente pede uma nova consulta de busca com outros termos e tenta de novo. Cada campo volta com o histórico de tentativas (pergunta usada, valor, se conferiu), para auditoria. As funções de busca, extração e reformulação entram por parâmetro, então o fluxo do grafo é testado sem LLM e sem banco (`tests/test_agente.py`).
+
+### Gerenciamento de risco em texto corrido
+
+Nem toda apólice traz o gerenciamento de risco em tabela. Muitas escrevem uma frase por faixa de valor, e o LLM erra justamente aí: lê "isca OU escolta" como as duas exigidas, ou esquece que a faixa de cima herda o que a de baixo pede. Essa parte é lida por regra, em `gerenciamento.py`:
+
+| Regra | Exemplo no texto | Resultado |
+|---|---|---|
+| Faixa | linha começando com "Até R$", "De R$ ... até R$" ou "Acima de R$" | uma coluna da matriz |
+| Grupo | título em maiúsculas ("DEMAIS MERCADORIAS") ou teto que não cresce | outra matriz |
+| Alternativa | "isca eletrônica OU escolta armada" | isca exigida, escolta não |
+| Escada | rastreamento pedido a partir da 2ª faixa | Mandatório da 2ª faixa em diante |
+| Autônomo no grupo todo | "- Proibido motorista autônomo." antes da 1ª faixa | Proibido em todas as faixas |
+| Autônomo acima do sublimite | "Proibido autônomos ... igual ou superior ao sublimite" | Proibido a partir da 1ª faixa com proteção física (rastreamento, isca, escolta ou bloqueador) |
+| Valor mal digitado | "R$ 1.000,000,00" | lido como R$ 1.000.000,00, com aviso |
+
+```bash
+python -m apolice_rag.cli gerenciamento dados/apolices/apolice_serra_alta.pdf
+```
+
+A `apolice_serra_alta.pdf` fictícia traz todos esses casos; `tests/test_gerenciamento.py` confere cada um.
 
 ## Como rodar
 
